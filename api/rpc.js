@@ -57,11 +57,15 @@ async function getDaftarAkun(sessionToken) {
 // getDaftarAkun yang khusus Admin/Superadmin dan mengembalikan semua akun
 // (termasuk PasswordHash).
 async function getDaftarValidator(sessionToken) {
-  await auth.requireRole(sessionToken, null);
+  const me = await auth.requireRole(sessionToken, null);
   const data = await sheets.getAllData('Users');
+  const norm = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nonaktif = v => { const n = norm(v); return n.indexOf('nonaktif') === 0 || n.indexOf('tidakaktif') === 0 || n === 'blokir' || n === 'dihapus'; };
+  const sekolahSaya = norm(me.Sekolah);
   const kepsekList = data
-    .filter(u => u.Peran === 'KepalaSekolah' && u.Status === 'Aktif')
-    .map(u => ({ Email: u.Email, Nama: u.Nama, Sekolah: u.Sekolah }));
+    .filter(u => norm(u.Peran) === 'kepalasekolah' && !nonaktif(u.Status))
+    .map(u => ({ Email: u.Email, Nama: u.Nama, Sekolah: u.Sekolah, SekolahSama: !!sekolahSaya && norm(u.Sekolah) === sekolahSaya }))
+    .sort((a, b) => (b.SekolahSama ? 1 : 0) - (a.SekolahSama ? 1 : 0) || String(a.Sekolah).localeCompare(String(b.Sekolah)) || String(a.Nama).localeCompare(String(b.Nama)));
   return ok(kepsekList);
 }
 

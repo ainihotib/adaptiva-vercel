@@ -2161,10 +2161,17 @@ function bukaEditorModul(modulId) {
 }
 function renderValidatorSelect() {
   gsRun('getDaftarValidator', [], res => {
-    const kepsekList = res.data || [];
-    document.getElementById('validatorSelectWrap').innerHTML = kepsekList.length
-      ? `<select class="form-select" id="fValidator">${kepsekList.map(u => `<option value="${u.Email}">${esc(u.Nama)} (${esc(u.Sekolah)})</option>`).join('')}</select>`
-      : '<span class="text-danger small">Belum ada Kepala Sekolah/Pengawas terdaftar. Hubungi Admin.</span>';
+    const wrap = document.getElementById('validatorSelectWrap');
+    if (!wrap) return;
+    if (!res.success) { wrap.innerHTML = '<span class="text-danger small">Gagal memuat daftar: ' + esc(res.message || '') + '</span>'; return; }
+    const list = res.data || [];
+    if (!list.length) { wrap.innerHTML = '<span class="text-danger small">Belum ada Kepala Sekolah/Madrasah terdaftar. Hubungi Admin.</span>'; return; }
+    const opt = u => `<option value="${esc(u.Email)}">${esc(u.Nama)} (${esc(u.Sekolah || '-')})</option>`;
+    const sama = list.filter(u => u.SekolahSama), lain = list.filter(u => !u.SekolahSama);
+    wrap.innerHTML = `<select class="form-select" id="fValidator">` +
+      (sama.length ? `<optgroup label="Sekolah/madrasah Anda">${sama.map(opt).join('')}</optgroup>` : '') +
+      (lain.length ? `<optgroup label="${sama.length ? 'Sekolah/madrasah lain' : 'Semua Kepala Sekolah/Madrasah'}">${lain.map(opt).join('')}</optgroup>` : '') +
+      `</select>` + (sama.length ? '' : '<div class="text-muted small mt-1">Kepala sekolah/madrasah dari sekolah Anda tidak ditemukan. Pastikan nama sekolah di akun Anda dan akun Kepala sama, atau hubungi Admin.</div>');
   });
 }
 function simpanEditorModul(modulId) {
